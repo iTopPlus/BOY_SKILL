@@ -418,3 +418,86 @@ Admin กำหนดตาราง "URL ต้นทาง -> URL ปลาย
 ### Gotchas
 - path ที่ชี้ไปบทความของตัวเอง (`isOwnArticlePath`) ไม่ถูกใช้เป็น manual override
 - `//host/x` ไม่นับเป็น path; ส่วน `#fragment` ถูกตัด
+
+---
+
+# Batch 8 — ฟีเจอร์ที่ merge เข้า develop 22 ต.ค. – 17 ธ.ค. 2026
+
+## Feature: Schema Markup (JSON-LD) (`feature/page-schema-markup`, `feature/content-schema-markup`, `feature/schema-markup-more-types-custom-jsonld`, `feature/schema-markup-admin-english`, `feature/seo-schema-jsonld-visitors`)
+
+**What it does:** เพิ่ม structured data (`<script type="application/ld+json">`) ให้หน้า, บทความ และหมวดหมู่ เพื่อให้ Google เข้าใจเนื้อหา
+
+### วิธีเข้าถึง
+- **หน้า:** `https://demo110.itopplus.com/?manage=true#!/PageManager` → เลือกหน้า → แท็บ SEO → **Schema Markup** (ตั้งแยกต่อภาษา) — ใช้ได้จาก dialog "Edit Page Properties" ใน sidebar ด้วย
+- **บทความ:** หน้าแก้ไขบทความ → ส่วน Schema Markup (ต่อจาก SEO)
+- **หมวดหมู่:** dialog หมวดหมู่ → Schema Markup (ไม่บังคับ)
+
+### Fields
+| Field | Type | Effect | Gotchas |
+|---|---|---|---|
+| เปิดใช้ (`bEnable`) | checkbox | เปิด schema ของรายการนี้ | ค่าเริ่มต้นปิด |
+| Type | dropdown | Article, Product, Event, NewsArticle, BlogPosting, WebPage, AboutPage, ContactPage, CollectionPage, EducationalOrganization, School, Course, Person, VideoObject, **Custom JSON-LD** | |
+| Fields | แถว key/value | ระบบ (เติมอัตโนมัติ), บังคับ, แนะนำ, กำหนดเอง | ใช้ตัวแปร (chips) ได้ |
+| Custom JSON-LD | textarea | เขียน JSON-LD เอง | ต้องเป็น JSON ถูกต้อง, ทุก item มี `@type`, ไม่เกิน 20,000 ตัวอักษร; มีตัวอย่างเริ่มต้น FAQPage, BreadcrumbList, ItemList |
+
+### การแสดงผล
+- บอท (server render) และผู้ชมทั่วไปได้ JSON-LD เดียวกัน — ผู้ชมได้ผ่านการเขียนลง `<head>` หลังเปลี่ยนหน้า ตรวจด้วย browser extension ได้โดยไม่ต้องปลอม user agent
+- หน้าแรกได้ `WebSite` เพิ่ม; หน้ารายละเอียดบทความใช้ schema ของบทความแทนของหน้า; หน้ารายละเอียดสินค้าตัด schema ของหน้าทิ้ง
+
+### Gotchas
+- มี error จะ save ไม่ได้ (หน้า: ตรวจทุกภาษา); warning save ได้
+- ข้อความใน editor เปลี่ยนตามภาษาหลังบ้าน (TH/EN)
+- เครื่องหมาย `+` (เช่น `2026-12-01T10:00+07:00`, "C++") ตอนนี้ save ถูกต้องแล้ว — ใน Title/Description/Canonical ด้วย
+- ต้อง deploy PoolNode ก่อน (PoolNode เก่าจะทิ้งประเภทใหม่ตอน save)
+
+---
+
+## Feature: หน้า 404 ของระบบ (`feature/seo-404-system-page-default`)
+
+**What it does:** URL ที่ไม่มีหน้ารองรับ เดิมแสดงหน้าแรกด้วย HTTP 200 — ตอนนี้ตอบ **404** พร้อมหน้าเล็กๆ ที่ระบบสร้าง (โลโก้, CSS, ภาษาของเว็บ, ช่องค้นหา, ลิงก์กลับหน้าแรก)
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/WebConfig` → **ปิดหน้า 404 ของระบบ (URL ที่ไม่พบจะแสดงหน้าแรกแทน)** — แสดงเฉพาะเมื่อเว็บไม่ได้ตั้งหน้า 404 ของตัวเอง
+
+### Fields
+| Field EN / TH | Type | Effect | Gotchas |
+|---|---|---|---|
+| Turn off the system 404 page (ปิดหน้า 404 ของระบบ) — `bDisableSystem404` | checkbox | ติ๊ก = URL ที่ไม่พบแสดงหน้าแรกด้วย 200 แบบเดิม | ค่าเริ่มต้นไม่ติ๊ก (ใช้หน้า 404 ของระบบ) |
+
+### Gotchas
+- เว็บที่ตั้งหน้า 404 เอง (`bCustom404` + `Page404ID`) ใช้หน้าของตัวเองต่อ; เปิด "หน้า 404" แต่ไม่เลือกหน้า → แสดงหน้าแรกด้วย 404
+- ทีม server ปิดทั้งเครื่องได้ด้วย appSettings `System404.Enabled=false` ใน Web.config
+- เว็บที่ปิดปรับปรุง (under construction) ไม่ได้รับผล
+
+---
+
+## Feature: ภาษาของหน้าจากชื่อหน้าใน URL (`feature/seo-page-language-by-name`)
+
+**What it does:** URL ของหน้าที่ไม่มี `/langXX` จะถูกแสดงในภาษาที่ชื่อหน้านั้นเป็นของ — เช่น Googlebot (ไม่มี session) เปิด `/Rice_Und_Flour/{id}` ได้ภาษาอังกฤษ และ canonical ชี้ที่ตัวเอง แทนที่จะได้หน้าภาษาไทย
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/WebConfig` → checkbox `bPageLanguageByName` (อยู่ใต้ตัวเลือกหน้า 404; ติ๊กแล้วมีคำอธิบายสีแดง "URL ที่ใช้ชื่อหน้าภาษาไหน จะแสดงหน้าเป็นภาษานั้น…")
+
+### Gotchas
+- ค่าเริ่มต้นปิด; ใช้กับ URL สั้น (ไม่มี `/{id}`) ด้วย
+- ชื่อหน้าที่ซ้ำกันหลายภาษา, ภาษาที่ปิดอยู่ หรือเรียก PoolNode ไม่สำเร็จ → ใช้ภาษาปัจจุบันเหมือนเดิม
+
+---
+
+## Feature: เมนู Redirect URL (301) ย้ายไปตั้งค่าขั้นสูง (`feature/webconfig-url-redirect-menu`)
+
+**What it does:** ฟอร์มกฎ Redirect 301 ย้ายออกจากแท็บ SEO ไปเป็นแท็บของตัวเอง — UI เท่านั้น ค่าและการ redirect ไม่เปลี่ยน
+
+### วิธีเข้าถึง
+- **Sidebar:** ตั้งค่าขั้นสูง → **Redirect URL (301)**
+- **Route:** `https://demo110.itopplus.com/?manage=true#!/WebConfig/redirect`
+
+---
+
+## Feature: Cache หน้าที่ render ให้บอท (`feature/seo-crawler-html-cache`, `feature/seo-template-self-call-cache`)
+
+**What it does:** งานเบื้องหลังเพื่อลดโหลด server — HTML ที่ render ให้ crawler ถูก cache 5 นาทีต่อหน้าบนแต่ละ IIS node ไม่มี admin toggle
+
+### Gotchas
+- แก้ SEO แล้ว **บอทอาจเห็นค่าเก่าได้นานถึง 5 นาที** — ผู้ชมทั่วไปไม่ได้รับผล
+- การ refresh cache จากหลังบ้าน (`itpContentmanagerCache`) ข้าม cache นี้

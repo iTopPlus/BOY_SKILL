@@ -217,3 +217,35 @@ The company-info fields in the member register popup (`Views/Component/MemberCtr
 
 - Tab นี้แสดงเฉพาะ domain ที่เปิดใช้งาน Shopcart — ถ้า domain ไม่มีร้านค้า tab อาจไม่ปรากฏ
 - ต้องเปิด member record ก่อน (คลิก Edit บน row) จึงจะเห็น tab Order History
+
+---
+
+# Batch 8 — ฟีเจอร์ที่ merge เข้า develop 22 ต.ค. – 17 ธ.ค. 2026
+
+## Feature: เลือกช่องที่แสดงในฟอร์มสมัครสมาชิก (`feature/register-form-field-visibility`)
+
+**What it does:** เลือกได้ว่าฟอร์มสมัครสมาชิกแสดงช่องไหน — ชื่อ อีเมล รหัสผ่าน แสดงเสมอ
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/Member` → **ตั้งค่าช่องกรอกในฟอร์มสมัครสมาชิก (Registration form fields)**
+
+### Fields
+| Field | Type | Effect | Gotchas |
+|---|---|---|---|
+| ชื่อบริษัท, เลขสาขา, เลขผู้เสียภาษี, เบอร์โทร, วันเกิด, Line ID, ที่อยู่, อัปโหลดรูปโปรไฟล์ | checkbox ต่อช่อง | ช่องที่ซ่อนไม่บังคับกรอกและไม่ถูกเช็กตอนสมัคร | ตั้งค่าทั้งเว็บ; เลขบัตรประชาชนยังใช้ toggle เดิมของแต่ละฟอร์ม |
+
+### Gotchas
+- มีผลทั้ง Register component และ popup สมัครจากหน้า login
+- ไม่เลือกอะไร = แสดงทุกช่องเหมือนเดิม; วันเกิดที่ซ่อนไม่ถูกบันทึกเป็นวันนี้
+- ต้อง deploy PoolNode ก่อน
+
+---
+
+## Feature: ผูก LINE กับบัญชีเดิมด้วยรหัสทางอีเมล (`feature/line-login-link-existing-email`)
+
+**What it does:** login ด้วย LINE ที่ไม่ส่งอีเมลมา ระบบจะถามอีเมล — ถ้าอีเมลนั้นมีบัญชีอยู่แล้ว (เดิมปิด popup เงียบๆ) ตอนนี้จะส่ง **รหัส 6 หลัก** ไปที่อีเมล กรอกแล้วผูก LINE กับบัญชีเดิมและ login ได้ ไม่มี admin toggle
+
+### Gotchas
+- อีเมลส่งด้วยผู้ส่งของเว็บ ภาษาตามหน้าเว็บ; ถ้าบัญชีผูกกับ LINE อื่นอยู่แล้ว อีเมลจะเตือนว่า LINE เดิมจะ login ไม่ได้อีก
+- ระบบตรวจกับ LINE ว่า token เป็นของ LINE id นั้นจริง — ผูกได้เฉพาะ LINE ที่ login อยู่
+- ต้อง deploy PoolNode ก่อน

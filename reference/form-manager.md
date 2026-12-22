@@ -234,3 +234,81 @@ Left rail = draggable items. Each is dropped into a layout column on the canvas,
 - **Require validation bug (แก้แล้ว):** validator เดิม short-circuit บน `v == '0'` แต่ placeholder ทำ `v = ''` ทำให้ validation ผ่านโดยไม่ควร — ลบ guard `v=='0'` ออกแล้ว
 - **Modal re-open state:** `$scope.require` และ `$scope.selectForceFirst` ต้องอ่านจาก live scope/DOM ทุกครั้งที่เปิด modal — หลาย fix commit ดูแล stale state กรณีเปิด modal ครั้งที่ 2
 - **formModel override:** loop เดิมบน `i == 0` set `formModel[i].text = firstOption` ทับค่า; แก้ให้ skip เมื่อ placeholder active
+
+---
+
+# Batch 8 — ฟีเจอร์ที่ merge เข้า develop 22 ต.ค. – 17 ธ.ค. 2026
+
+## Feature: ลิงก์เปิดฟอร์มเป็น Popup (`feature/linkmanager-form-popup`)
+
+**What it does:** Link manager มีประเภทลิงก์ใหม่ **ฟอร์ม (Popup) / Form (Popup)** — คลิกลิงก์แล้วฟอร์มเปิดเป็น popup โดยไม่ต้องวาง Form component ในหน้านั้น
+
+### วิธีเข้าถึง
+- ในตัวแก้ไขข้อความ (Kendo editor) → สร้างลิงก์ → แท็บ **ฟอร์ม (Popup)** → เลือกฟอร์มทางซ้าย → ตั้งค่าเพิ่มเติมทางขวา
+
+### Fields
+| Field | Type | Effect | Gotchas |
+|---|---|---|---|
+| Form | list | ฟอร์มที่จะเปิด | ลิงก์ถูกเขียนเป็น `#form-popup-<formID>` |
+| อ่านข้อความจาก (class / CSS selector) | text | ข้อความของ element นั้น (เช่น ชื่อแท็บที่เลือก) แสดงใต้ชื่อฟอร์มและต่อท้ายหัวข้ออีเมล | ว่าง = ไม่ใช้ |
+| Prefix สำหรับ popup / Prefix สำหรับอีเมล | text | ข้อความนำหน้า (แยกกัน) | ข้อความในอีเมลถูกตัดที่ 200 ตัวอักษร |
+
+### Gotchas
+- แท็บนี้แสดงเฉพาะผู้แก้ไขเว็บ และซ่อนเมื่อเว็บปิดโค้ดฟอร์มใน Optimization
+
+---
+
+## Feature: เติมข้อมูลสมาชิกลงฟอร์มอัตโนมัติ (`feature/form-member-data-fields`, `feature/form-member-field-multiple`)
+
+**What it does:** ช่อง Textbox / Textarea ของฟอร์มดึงข้อมูลของสมาชิกที่ login อยู่มาเติมให้ (เฉพาะเมื่อช่องว่าง และยังแก้ได้)
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/FormManagement` → แก้ฟอร์ม → ตั้งค่าช่อง Textbox/Textarea → ติ๊ก **ใช้ข้อมูลจากระบบสมาชิก (Use member data)** → เลือกฟิลด์
+
+### Fields
+| Field | Type | Effect | Gotchas |
+|---|---|---|---|
+| ฟิลด์สมาชิก | checklist (2 คอลัมน์) | ชื่อ, อีเมล, เบอร์โทร, เลขบัตรประชาชน, Line ID, บริษัท, สาขา, เลขผู้เสียภาษี, ที่อยู่, จังหวัด, อำเภอ, ตำบล, รหัสไปรษณีย์ | เลือกหลายฟิลด์ได้ — ต่อกันด้วยช่องว่างตามลำดับที่ติ๊ก; ช่องประเภท number/email/tel เลือกได้ฟิลด์เดียว |
+
+### Gotchas
+- ผู้ชมที่ไม่ได้ login จะได้ช่องว่างตามปกติ; ฟอร์มเดิมที่ตั้งไว้ฟิลด์เดียวยังทำงานได้
+
+---
+
+## Feature: แนบรายการที่มา (Source item) ในอีเมลฟอร์ม (`feature/form-content-source-label`)
+
+**What it does:** ฟอร์มบอกได้ว่าผู้ชมกดลิงก์มาจากบทความ/สินค้าใน Content Manager รายการไหน เช่น "FDW00080AO05 : แก้วกระดาษ 2 ชั้น 8 ออนซ์" — แสดงในหัวข้ออีเมล, เนื้ออีเมล และประวัติฟอร์ม
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/FormManagement` → ปุ่ม **แนบรายการที่มา (Source item)** ในรายการฟอร์ม
+
+### Fields
+| Field | Type | Effect |
+|---|---|---|
+| เปิด/ปิด | toggle | ใช้ฟีเจอร์กับฟอร์มนี้ |
+| CSS selector ชื่อเต็ม | text (ไม่บังคับ) | ดึงชื่อเต็มจากเนื้อหา; ว่าง = ใช้ชื่อบทความ |
+
+### Gotchas
+- ทำงานเมื่อผู้ชมคลิกลิงก์ในหน้ารายละเอียด Content Manager ไปยังหน้าที่มีฟอร์ม (จำไว้ใน sessionStorage — URL ไม่เปลี่ยน)
+- ต้อง deploy PoolNode ก่อน
+
+---
+
+## Feature: ปุ่มคัดลอกฟอร์ม (`feature/form-manager-copy-button`)
+
+**What it does:** หน้ารายการฟอร์มมีปุ่มคัดลอก (ถามยืนยันก่อน) — เดิมคัดลอกได้เฉพาะจาก popup เลือกฟอร์ม
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/FormManagement` → ปุ่มคัดลอกในแถวฟอร์ม
+
+---
+
+## Fix: ตรวจรูปแบบอีเมลและเบอร์โทรก่อนส่งฟอร์ม (`fix/customform-tel-email-validation`, `fix/customform-tel-no-length-limit`)
+
+**What changed:** ฟอร์มที่สร้างจาก Form Manager ตรวจค่าก่อนส่ง — เดิมแค่ขึ้นกรอบแดงแต่ยังส่งได้
+- **เบอร์โทร:** พิมพ์/วางได้เฉพาะตัวเลข **ไม่จำกัดจำนวนหลัก**
+- **อีเมล:** ต้องมี `@` และโดเมน
+- รูปแบบไม่ถูกต้อง = ส่งฟอร์มไม่ได้
+
+### Gotchas
+- ฟอร์มเก่าที่เคยบันทึก maxlength / ช่วง 9–10 หลักไว้ ถูกเอาออกให้แล้ว

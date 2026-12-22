@@ -124,3 +124,16 @@ Menu template **Menu with Image 12** (`Menu_with_image12.cshtml`) รองร�
 
 - เป็น per-page setting — ต้องเปิดทีละหน้าที่ต้องการ; ไม่มี global toggle
 - ต้อง Save และ Apply หลังเปลี่ยนค่า
+
+
+---
+
+# Batch 8 — ฟีเจอร์ที่ merge เข้า develop 22 ต.ค. – 17 ธ.ค. 2026
+
+## Feature: เลื่อนดูรายการยาวใน Mega Menu template 7 (`feature/menu-template7-long-list-scroll`)
+
+**What it does:** รายการด้านซ้ายของ mega menu template 7 เลื่อน (scroll) ได้เมื่อยาวเกินจอ ไม่มีอะไรต้องตั้งค่า
+
+## Feature: ปุ่ม Logout ท้ายเมนู
+
+เมื่อเปิด "ซ่อนเมนูจัดการข้อมูลสมาชิก (Manage Profile) และแสดงปุ่มออกจากระบบ (Logout) แทน" ปุ่ม Logout จะถูกเพิ่มท้ายเมนูของทุก menu template — ดู `reference/web-config.md`

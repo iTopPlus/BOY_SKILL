@@ -295,3 +295,86 @@ LINE Notify integration ถูกลบออกจากระบบทั้�
 
 ### Gotchas
 - ต้อง deploy/regenerate `Web.config` จาก `.tpl` ถึงจะมีผล
+
+---
+
+# Batch 8 — ฟีเจอร์ที่ merge เข้า develop 22 ต.ค. – 17 ธ.ค. 2026
+
+## Feature: ความถี่การแสดงป๊อปอัพ (`feature/popup-show-frequency`)
+
+**What it does:** กำหนดว่าป๊อปอัพโปรโมชันแสดงบ่อยแค่ไหน — เดิมแสดงทุกครั้งที่โหลดหน้า (รวมถึงหน้าที่ลิงก์ของป๊อปอัพพาไป)
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/WebConfig` → ส่วนตั้งค่าป๊อปอัพ → **ความถี่การแสดงป๊อปอัพ (Popup frequency)**
+
+### Fields
+| Option EN / TH | Effect |
+|---|---|
+| Every page load (ทุกครั้งที่เปิดเว็บ) | ค่าเริ่มต้น — เหมือนเดิม |
+| Once per visit (ครั้งเดียวต่อการเข้าชม) | ไม่แสดงซ้ำจนกว่าผู้ชมจะห่างจากเว็บเกิน 30 นาที |
+| Once a day (วันละครั้ง) | วันละครั้ง |
+| Once a week | สัปดาห์ละครั้ง |
+
+### Gotchas
+- เปลี่ยนรูปหรือลิงก์ของป๊อปอัพ = ทุกคนจะเห็นใหม่อีกครั้ง (ไม่ต้องล้างอะไรเอง)
+- หน้าที่เปิดจากการคลิกลิงก์ของป๊อปอัพจะไม่แสดงป๊อปอัพซ้ำ ไม่ว่าตั้งความถี่ไว้แบบไหน
+- ต้อง deploy PoolNode (`ShowFrequency`) ก่อน ไม่เช่นนั้นค่าไม่ถูกบันทึก; อย่าลืม **Apply**
+
+---
+
+## Feature: ซ่อนเมนู Manage Profile และแสดงปุ่ม Logout (`feature/webconfig-hide-manage-profile`, `feature/webconfig-hide-manage-profile-logout`)
+
+**What it does:** สมาชิกแก้ข้อมูลโปรไฟล์ตัวเองไม่ได้ — dropdown สมาชิกที่ top bar ถูกแทนด้วยปุ่ม **Logout** ที่ท้ายเมนูของทุก menu template
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/WebConfig` → **ซ่อนเมนูจัดการข้อมูลสมาชิก (Manage Profile) และแสดงปุ่มออกจากระบบ (Logout) แทน** (Hide the member Manage Profile menu and show Logout instead)
+
+### Gotchas
+- server ล็อกการแก้โปรไฟล์ด้วย (`bProfileLocked`) — ไม่ใช่แค่ซ่อนปุ่ม; ผู้ดูแลยังแก้ข้อมูลสมาชิกจากหลังบ้านได้
+- ราคาสมาชิกและข้อมูลสมาชิกยังโหลดตามปกติ
+
+---
+
+## Feature: Popup สมัครสมาชิกสำเร็จ — หน้าปลายทางและข้อความต่อภาษา (`feature/register-success-popup-redirect-text`)
+
+**What it does:** เมื่อใช้แจ้งเตือนสมัครสมาชิกแบบ popup เลือกได้ว่ากด OK แล้วไปหน้าไหน และใช้ข้อความของระบบหรือข้อความเอง
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/WebConfig` → ติ๊กแจ้งเตือนสมัครสมาชิกแบบ popup (`alertSetting`) → ตัวเลือกด้านล่างจะแสดง
+
+### Fields
+| Field EN / TH | Type | Effect | Gotchas |
+|---|---|---|---|
+| After a successful registration, OK goes to (เมื่อสมัครสมาชิกสำเร็จแล้วกด OK ให้ไปที่หน้า) | dropdown | หน้าปลายทาง หรือ "อยู่หน้าเดิม (ค่าเริ่มต้น)" | ไปหน้าเป็นภาษาของผู้ชม |
+| Registration success popup text (ข้อความใน popup สมัครสมาชิกสำเร็จ) | radio | ใช้ข้อความจากระบบ / กำหนดเอง | |
+| หัวข้อ / ข้อความ (Title / Message) | text ต่อภาษา | ข้อความของแต่ละภาษา | ช่องว่างใช้ข้อความระบบของภาษานั้น |
+
+### Gotchas
+- มีผลทั้ง Register component และ popup สมัครจากหน้า login; ปิดโหมด popup = ทำงานแบบเดิม
+
+---
+
+## Feature: รูปแบบผลการค้นหา (`feature/search-result-layout-templates`)
+
+**What it does:** เลือกการแสดงผลหน้าผลการค้นหาสำหรับทุกประเภทผลลัพธ์
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/WebConfig` → ส่วน **Search configuration** (ส่วนตั้งค่าการค้นหาทั่วไป ใช้กับผลลัพธ์ทุกประเภท)
+
+### Fields
+| Field EN / TH | Values |
+|---|---|
+| Search result layout (รูปแบบผลการค้นหา) | ค่าเริ่มต้น (การ์ด) / รายการ (ชื่อ / URL / ข้อความย่อ) / การ์ดรูปซ้าย |
+| Images in search results (รูปภาพในผลการค้นหา) | แสดงรูปภาพ (ค่าเริ่มต้น) / ไม่แสดงรูปภาพ — มีผลกับแบบการ์ดรูปซ้าย |
+
+---
+
+## Feature: การแก้ไขและปรับปรุงประสิทธิภาพเบื้องหลัง (ไม่มีอะไรต้องตั้งค่า)
+
+| Branch | What changed | สิ่งที่ admin อาจสังเกต |
+|---|---|---|
+| `feature/config-publish-clear-redis-all` | Save config ล้าง cache หลัง save สำเร็จ (เดิมล้างก่อน) และ **Publish All Content** ล้าง cache ฝั่ง Boy ด้วย | อาการ "save แล้วยังเห็นค่าเก่า" ลดลง |
+| `feature/lazy-load-autoplay-videos`, `fix/lazy-video-pause-offscreen` | วิดีโอ autoplay โหลดเมื่อเลื่อนเข้าใกล้หน้าจอ (เผื่อ 200px) และหยุดเล่นเมื่อเลื่อนออกนอกจอ | หน้าที่มีวิดีโอหลายตัวโหลดเร็วขึ้น; วิดีโอที่ไม่ autoplay ไม่เปลี่ยน |
+| `feature/mobile-hide-scrollreveal-effect` | บนมือถือบังคับให้ element ของ ScrollReveal แสดงเสมอ | แก้เว็บที่เห็นแค่พื้นหลังบนมือถือ; effect ไม่ทำงานบนมือถือ (เดสก์ท็อปเหมือนเดิม) |
+| `feature/webconfig-menu-template-select-height` | dropdown "เปิดใช้งานรูปแบบเมนูอื่น" ไม่ตัดข้อความแล้ว | |
+| `feature/iis-log4net-configure-once`, `feature/iis-remove-log4net`, `feature/iis-block-url-string-check` | ลด overhead ต่อ request ของ IIS และเอา log4net ออก | ไม่มี — error การชำระ Omise ที่ล้มเหลวไม่ถูกเขียนลงไฟล์ log แล้ว |

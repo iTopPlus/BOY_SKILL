@@ -251,3 +251,12 @@ Orders (`ViewEsimOrder.cshtml`): Status filter (select: All/Pending/Active/Faile
 - All five modules use the standard admin language cookie pattern (`<DomainID>languageManageBackend`) → `isThaiLanguage` ternary for labels. Several labels (Jewelry forms, E-SIM tables) are English-only in the markup.
 - The four content-builder modules (360, Custom Booking, Digital Business Hub, Jewelry) are reached from the **new-UI left slide bar** (`_SlideBarHomeNew.cshtml`) and registered as AngularJS hash routes in `ScriptRequire/MainSystem/Routing/Server.js`; E-SIM is reached from `_MainMenu.cshtml`.
 - Per-domain enablement (`bImageSpinner` / `bCustomBookingByDate` / `bDigitalBusinessHub` / `bJewelryManagement` / `bEsim`) is the correct multi-tenant gating pattern. The Jewelry "Top Engagement Rings" DomainID whitelist is the one in-code anti-pattern found.
+
+
+---
+
+# Batch 8 — ฟีเจอร์ที่ merge เข้า develop 22 ต.ค. – 17 ธ.ค. 2026
+
+## Feature: E-SIM — ลำดับขั้นตอนปุ่ม Commodity (`feature/esim-commodity-step-hints`)
+
+ปุ่ม Sync / Import / Review มีเลขนำหน้า **1. 2. 3.** ตามลำดับที่ควรกด และมี tooltip (TH/EN) บอกว่าควรกดเมื่อไร

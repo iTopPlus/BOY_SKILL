@@ -852,18 +852,211 @@ Filter `bankAccountFormat` แปลงเลขบัญชีดิบ (string
 
 ---
 
-## Feature: Checkout Mobile Redesign v2 (`feature/checkout-mobile-redesign-v2`)
+## Feature: Checkout Mobile Redesign v2 (`feature/checkout-mobile-redesign-v2`) — ⚠️ ถูก revert แล้วบางส่วน
 
-**What it does:** ออกแบบหน้า checkout บนมือถือใหม่ (ธีม teal minimal) — ปุ่ม bottom nav sticky ทุก step, ปุ่ม back แบบ icon, grid ฟอร์มที่อยู่ (zipcode+district / amphoe+province), typeahead ที่อยู่แตะเลือกได้บนมือถือ, เว้น padding ไม่ให้ preview ที่อยู่ถูก sticky bar บัง ไม่มี admin toggle
+> **สถานะ:** layout มือถือใหม่ (Design A: progress header, bottom nav sticky, grid ฟอร์มที่อยู่, ธีม teal) **ถูกถอดออกแล้ว** โดย `fix/revert-checkout-mobile-ui-redesign` (merge เข้า develop 28 ต.ค. 2026) — หน้า checkout บนมือถือกลับเป็นแบบเดิม
 
-### วิธีเข้าถึง
-- ทำงานอัตโนมัติที่หน้า checkout บนอุปกรณ์มือถือ
+**สิ่งที่ยังอยู่หลัง revert:**
+- typeahead ที่อยู่ (dropdown ตำบล/อำเภอ/จังหวัด) แตะเลือกได้บนมือถือ
+- validation เลขผู้เสียภาษี: ตรวจเฉพาะเมื่อติ๊ก "ขอใบกำกับภาษี" และเลิกตรวจ `TaxID1`
 
 ### Wired in (for developers)
-- **CSS:** `Content/shopcart/CheckoutMobile.css` (ใหม่)
-- **Views:** `cart/checkout.cshtml`, `Sharing/AddressForm.cshtml` (เพิ่ม class `checkout-addr-address/district/amphoe/province/zipcode/country`)
-- **JS:** `Directive/AddressForm/Address.js` (touchstart → trigger click บน `.tt-suggestion`), `Checkout/Step/2Second/Controller.js`
+- **CSS:** `Content/shopcart/CheckoutMobile.css` เหลือเฉพาะกฎ typeahead (บล็อก `@media` ของ layout ใหม่ถูกลบ)
+- **View:** `cart/checkout.cshtml` (ถอด hidden-xs/visible-xs split และ class hook ของ grid)
+- **JS:** `Directive/AddressForm/Address.js` (touchstart → click บน `.tt-suggestion`) ยังอยู่
 
 ### Gotchas
-- แก้ validation: ตรวจเลขผู้เสียภาษีเฉพาะเมื่อติ๊ก "ขอใบกำกับภาษี" และเลิกตรวจ `TaxID1`
-- branch นี้แตะไฟล์อื่นด้วย (`Sidebar/index.js`, `Scheduler/Controller.js`, `ConfigRepository.cs` ฯลฯ) — รายละเอียดไม่ได้ตรวจในเอกสารนี้
+- ถ้าลูกค้าถามถึง "หน้า checkout มือถือแบบใหม่" — ตอนนี้ไม่มีแล้ว อย่าอธิบาย layout v2 ว่าใช้งานได้
+
+---
+
+# Batch 8 — ฟีเจอร์ที่ merge เข้า develop 22 ต.ค. – 17 ธ.ค. 2026
+
+## Feature: ใบเสนอราคา (Quotation) (`feature/shopcart-quotation`)
+
+**What it does:** เปลี่ยนปุ่มสั่งซื้อในตะกร้าเป็น "ขอใบเสนอราคา" — ลูกค้ากรอกข้อมูลใน popup, ร้านตรวจ/แก้ราคา/ส่งใบเสนอราคา, รับมัดจำ, แล้วระบบสร้าง order ให้อัตโนมัติ
+
+### วิธีเข้าถึง
+- **ตั้งค่า:** `https://demo110.itopplus.com/?manage=true#!/Shopcart/GeneralSetting` → ส่วน **ใบเสนอราคา : Quotation**
+- **รายการใบเสนอราคา:** `https://demo110.itopplus.com/?manage=true#!/Shopcart/Quotation` — การ์ด **Quotation Manager (ใบเสนอราคา)** ในหน้าเมนูร้านค้า (แสดงเฉพาะเมื่อเปิดโหมดใบเสนอราคา และมี badge นับรายการ)
+
+### Fields (Quotation settings)
+| Field EN / TH | Type | Effect | Gotchas |
+|---|---|---|---|
+| Quotation mode (โหมดใบเสนอราคา (แทนการสั่งซื้อ)) | toggle | ปุ่มสั่งซื้อในตะกร้ากลายเป็นขอใบเสนอราคา | ปิด = ร้านทำงานแบบเดิม |
+| When a customer requests a quote (เมื่อลูกค้ากดขอใบเสนอราคา) | radio | **รอร้านตรวจสอบ** (ค่าเริ่มต้น — ร้านอนุมัติ/แก้ราคาก่อนลูกค้าเห็น) หรือ **ออกใบเสนอราคาให้ทันที** (ราคาตามหน้าเว็บ) | |
+| VAT rate | number | อัตรา VAT (ค่าเริ่มต้น 7%) | ใบเสนอราคาแต่ละใบใช้อัตราของตัวเอง |
+| Show PromptPay QR (แสดง QR พร้อมเพย์ในใบเสนอราคา) | checkbox | แสดง QR ยอดรวม | ต้องตั้งช่องทางพร้อมเพย์ไว้ก่อน; หลังรับมัดจำ QR คิดเฉพาะยอดคงเหลือ |
+
+### หน้ารายการ / รายละเอียด (Admin)
+- คอลัมน์และ filter สถานะการชำระ, แจ้งเตือนมัดจำ (ยังไม่จ่าย / จ่ายแล้ว)
+- ปุ่มตามสถานะ: บันทึกมัดจำ, ทำเครื่องหมายจ่ายแล้ว/เสร็จสิ้น (ซิงก์ไปที่ order ที่สร้างจากใบเสนอราคา), **ส่งอีเมลอีกครั้ง**
+- ประวัติการแก้ไขแสดงเป็นข้อความ (ใครทำอะไร) ใหม่สุดก่อน; พิมพ์ใบเสนอราคาในภาษาของใบนั้น
+- เตือนก่อนยกเลิกใบเสนอราคาที่มี order แล้ว
+
+### หน้าร้าน
+- popup ขอใบเสนอราคา: เลือกจังหวัด/อำเภอ/ตำบลพร้อมรหัสไปรษณีย์, ปรับจำนวน -/+ ได้ (ขั้นต่ำ 1, ไม่เกินสต็อก), เติมข้อมูลจากคำขอครั้งก่อนหรือข้อมูลสมาชิก
+- ประวัติคำสั่งซื้อของสมาชิกแสดง badge "จ่ายมัดจำแล้ว" พร้อมยอดมัดจำ/คงเหลือ
+
+### Gotchas
+- จำกัด 5 คำขอ และ 10 การตอบกลับ ต่อ IP ต่อร้าน ใน 10 นาที (กันใช้ร้านส่งสแปมอีเมล)
+- ถ้าร้านแก้ใบเสนอราคาระหว่างที่ลูกค้าเปิดดูอยู่ ลูกค้าจะได้ข้อความว่าใบเสนอราคาเปลี่ยนแล้ว
+
+### Wired in (for developers)
+- **Route:** `ScriptRequire/MainSystem/Routing/Server.js` → `/Shopcart/Quotation` (`Views/shopcart/ShopBackEnd/Quotation.cshtml`)
+- **Settings:** `Views/Shopcart/GlobalSetting/GeneralSetting.cshtml` (`QuotationSettingCtrl`); labels ใน `domains/language/menu-by-language/quotation.js`
+- **Menu card:** `Views/MainBackend/NewUI/product.cshtml` (`QuotationController.IsModeOn()`)
+
+---
+
+## Feature: เปรียบเทียบสินค้า (Product Compare) (`feature/shopcart-product-compare`)
+
+**What it does:** ปุ่มเปรียบเทียบบนการ์ดสินค้าและหน้ารายละเอียด → tray ลอยด้านล่าง (สูงสุด 4 ชิ้น) → ตารางเปรียบเทียบเต็มจอ พร้อมสวิตช์ "แสดงเฉพาะจุดที่ต่างกัน"
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/Shopcart/GeneralSetting` → **ปุ่มเปรียบเทียบสินค้า (Product compare button)**
+
+### Fields
+| Field EN / TH | Type | Effect | Gotchas |
+|---|---|---|---|
+| Product compare button (ปุ่มเปรียบเทียบสินค้า) — `bCompare` | toggle | แสดงปุ่มบน ShopLayout 1–23, Special Layout 1–4 และ ProductDetail | ค่าเริ่มต้นปิด |
+
+### Gotchas
+- รายการที่เลือกเก็บใน localStorage ต่อโดเมน — ไม่ข้ามเครื่อง/เบราว์เซอร์
+- ภาษา TH/EN ของปุ่มตาม LanguageID ของหน้า
+- ปรับสีได้ด้วย CSS variables `--shop-compare-*` (bg, text, muted, border, accent, diff-bg, radius) ใน customstyle.css; ทุก element มี class `shop-compare-*`
+
+### Wired in (for developers)
+- `ScriptRequire/Component/Shopcart/Compare/product-compare.js`, `domains/shopcart/product-compare.domain.js`, `Views/Component/Shopcart/CompareButton.cshtml`; `GET shopcart/getCompareProducts` (DomainID ฝั่ง server)
+
+---
+
+## Feature: วิดีโอสินค้า (Product Video) (`feature/shopcart-product-video`, `feature/shopcart-product-detail-video`)
+
+**What it does:** แนบไฟล์ MP4 ให้สินค้า — การ์ดสินค้าแสดงวิดีโอแทนรูปปก (เล่นอัตโนมัติ หรือเล่นเมื่อเอาเมาส์ชี้) และหน้ารายละเอียดสินค้ามีวิดีโอใน gallery
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/Shopcart/Product/AddProductsV2/` → บล็อก **วิดีโอสินค้า (Product video)** ใต้รูปสินค้า
+
+### Fields
+| Field EN / TH | Type | Effect | Gotchas |
+|---|---|---|---|
+| Upload video | file | อัปโหลด MP4 | MP4 เท่านั้น ไม่เกิน 50 MB |
+| Mode — Autoplay / Play on hover | radio | การ์ด: เล่นวนเงียบอัตโนมัติ หรือเล่นเมื่อชี้ (หยุด+กรอกลับเมื่อเอาเมาส์ออก; ก่อนชี้การ์ดแสดงเฟรมแรกของวิดีโอ ไม่ใช่รูปสินค้า) | mode มีผลกับการ์ดเท่านั้น หน้ารายละเอียดเล่นอัตโนมัติเสมอเมื่อวิดีโออยู่ตำแหน่ง 1 |
+| Video position (ตำแหน่งวิดีโอ) — `ProductVideoPosition` | dropdown | 1 = ปก (ค่าเริ่มต้น); ตำแหน่งอื่น = การ์ดใช้รูปแรก และวิดีโอไปอยู่ลำดับนั้นใน thumbnail strip | |
+| Delete | button | ลบวิดีโอ | |
+
+### Gotchas
+- วิดีโอมีผลเหนือ option "hoverPicture" ของ layout
+- ตะกร้า, checkout และ order ยังใช้รูปแรกเสมอ
+- วิดีโอไม่ถูกใส่ใน lightbox; เลือกสี/ขนาด/attribute หรือคลิก thumbnail รูป จะหยุดวิดีโอแล้วแสดงรูป
+- ต้อง deploy PoolNode (ฟิลด์ใน shop_products) ก่อน
+
+### Wired in (for developers)
+- `Views/Component/Shopcart/_ShopProductVideo.cshtml`; `Shopproduct.HasCardVideo`; `ProductDetail.cshtml` / `ProductDetail_Custom_01.cshtml`; ใช้ `FilesRender/UploadVideoImage` (log เป็น source `shopcart`)
+
+---
+
+## Feature: ซ่อนช่องในหน้าชำระเงิน (`feature/checkout-require-contact-only`)
+
+**What it does:** ให้ร้านเลือกซ่อนช่องที่ไม่บังคับในหน้า checkout — ชื่อ นามสกุล อีเมล เบอร์โทร แสดงเสมอ
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/Shopcart/GeneralSetting` → Checkout Setting → **ซ่อนช่องในหน้าชำระเงิน (ชื่อ นามสกุล อีเมล เบอร์โทร แสดงเสมอ)**
+
+### Fields
+| Field | Type | Effect |
+|---|---|---|
+| เลขผู้เสียภาษี (รวมการขอใบกำกับภาษี), บริษัท, เลขสาขา, ที่อยู่ (ที่อยู่/ตำบล/อำเภอ/จังหวัด/รหัสไปรษณีย์/ประเทศ), Line ID, หมายเหตุคำสั่งซื้อ | checkbox ต่อช่อง | ช่องที่ติ๊กหายจากส่วนจัดส่งและใบเสร็จของ checkout ทั้งสอง template, ไม่บังคับกรอก, บันทึกเป็นค่าว่าง |
+
+### Gotchas
+- ไม่ติ๊กอะไรเลย = checkout เหมือนเดิม
+- ซ่อนที่อยู่แล้ว อีเมลคำสั่งซื้อจะไม่มีบรรทัดที่อยู่ — ใช้กับร้านที่ไม่ต้องจัดส่งเท่านั้น
+- ต้อง deploy PoolNode ก่อน
+
+---
+
+## Feature: ตรวจสต็อกจริงก่อนสั่งซื้อ (`feature/shopcart-checkout-stock-recheck`)
+
+**What it does:** เปิดหน้า checkout และกดยืนยันคำสั่งซื้อ ระบบเช็กสต็อกล่าสุดอีกครั้ง — รายการที่สต็อกไม่พอถูกลดจำนวนลงและแจ้งเตือน, ยืนยันไม่ได้จนกว่าจะแก้ ไม่มี admin toggle
+
+### Gotchas
+- ร้านแบบ "สั่งซื้อได้ตลอด" (StockType 1) ไม่ถูกเช็ก
+- สินค้าหมดจะแสดง "สินค้าหมดแล้ว / Out of stock" แทน "เหลือเพียง 0 ชิ้น"
+- ถ้าตอนยืนยันสต็อกไม่พอ หน้าเว็บจะกลับไปที่ขั้นตะกร้า (ยังไม่เริ่มขั้นชำระเงิน)
+
+---
+
+## Feature: แก้สต็อกสินค้า 2 attribute และเพดานจำนวนของร้าน "สั่งได้ตลอด" (`feature/shopcart-attr-stock-state-and-checkout-limit`)
+
+**What it does:** แก้ 2 bug — (1) เลือก attribute ตัวแรกแล้วราคา/"Sold Out" ไม่อัปเดต (2) ร้านที่ตั้ง "สั่งซื้อได้ตลอด" ขึ้นข้อความซื้อเกินสต็อกที่จำนวน 2 ไม่มี admin toggle
+
+### Gotchas
+- ยังไม่แก้: โหมดตามสต็อก (StockType 2/3) อาจอ่าน MaxQuantity ผิดแถว และร้าน "สั่งได้ตลอด" ที่เคยตั้ง OutofStock ไว้ยังอาจขึ้น "Sold Out"
+
+---
+
+## Feature: Filter Template Type C (ปุ่มหมวดหมู่ + แท็กพร้อมจำนวน) (`feature/shopcart-category-tag-layout`)
+
+**What it does:** แบบที่ 3 ของ filter template ใน Shopcart component — ปุ่มหมวดหมู่ด้านบน, sidebar ซ้ายเป็น checkbox แท็กพร้อมจำนวนสินค้า, กลุ่มแบรนด์, ช่องค้นหาชื่อ แล้วตามด้วยการ์ดสินค้าและ pager
+
+### วิธีเข้าถึง
+- Layout Manager → Shopcart component → ⚙ ตั้งค่า → เปิด filter template → **Type C: เปิดใช้งาน**
+
+### Fields
+| Field | Type | Effect | Gotchas |
+|---|---|---|---|
+| `bFilterTemplateTypeC` | radio เปิด/ปิด | ใช้ layout Type C | เปิด Type C จะปิด Type B อัตโนมัติ (เลือกได้แบบเดียว) |
+
+### Gotchas
+- เงื่อนไข: หมวดหมู่ OR, แท็ก OR, กลุ่ม AND
+- ต้อง deploy PoolNode (`getTagCounts`) พร้อมกัน
+
+---
+
+## Feature: รูปแท็กบนหัวแท็บ (Tabs by Tag) (`feature/shopcart-tag-tab-image`)
+
+**What it does:** layout "Tabbed Products by Tag" (Special Layout 4) แสดงหัวแท็บเป็นข้อความ, รูปแท็ก หรือทั้งคู่
+
+### วิธีเข้าถึง
+- Layout Manager → Shopcart component (Special Layout 4) → ⚙ ตั้งค่า → dropdown การแสดงหัวแท็บ
+
+### Fields
+| Field | Type | Values |
+|---|---|---|
+| `tagTabDisplay` | dropdown | 1 = ข้อความ (ค่าเริ่มต้น), 2 = รูป, 3 = รูป + ข้อความ |
+
+### Gotchas
+- รูปดึงสดผ่าน `/Shopcart/TagImage?id=` — แก้รูปแท็กแล้วไม่ต้อง save component ใหม่; ไม่มีรูปจะใช้ nopicture.jpg
+
+---
+
+## Feature: แบ่งหน้าแยกต่อแท็บ (Tabs by Tag) (`feature/shopcart-tabs-by-tag-per-tab-paging`)
+
+**What it does:** แก้ "Tabbed Products by Tag" ที่แท็บแสดงสินค้าไม่ครบและหน้าถัดไปว่าง — ตอนนี้แต่ละแท็บแบ่งหน้าของตัวเองตามขนาดหน้าของ component
+
+### Gotchas
+- หลัง deploy ทั้ง Boy และ PoolNode แล้ว ให้ **Save component นั้นอีกครั้ง** เพื่อสร้าง snapshot หน้าแรกใหม่
+
+---
+
+## Feature: ที่อยู่ออกใบเสร็จใน Export PO (`feature/order-export-po-billing-address`)
+
+**What it does:** ไฟล์ Export PO มีคอลัมน์ใหม่ "ที่อยู่ออกใบเสร็จ" (ที่อยู่, จังหวัด, รหัสไปรษณีย์) ต่อจากที่อยู่จัดส่ง และหัวคอลัมน์จัดส่งถูกเปลี่ยนชื่อให้ไม่สับสน
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/Shopcart/Order` → Export PO
+
+### Gotchas
+- คอลัมน์หลังจากนั้นเลื่อนไป 1 คอลัมน์ — ถ้ามีสูตร/สคริปต์ที่อ่านไฟล์ตามตำแหน่งคอลัมน์ ต้องปรับ
+
+---
+
+## Feature: ฟีเจอร์ซ่อน (ยังไม่เปิดให้ใช้ใน UI)
+
+| Branch | What it does | สถานะ |
+|---|---|---|
+| `feature/shopcart-price-check-confirm` | `bPriceVerify` ใน Checkout Setting — ถ้าราคาฝั่ง server ไม่ตรงกับตะกร้า จะแจ้งแล้วให้ลูกค้ายืนยันยอดใหม่ก่อนสั่ง | ตัวเลือกถูกซ่อนไว้ ค่าเริ่มต้นปิด |
+| `feature/shopcart-po-format-4-boy` | รูปแบบเลข PO แบบที่ 4 (`poFormatType 4`) — ออกเลข OID จริงตอนบันทึก ส่วนการชำระใช้เลขอ้างอิง | radio ถูกซ่อนไว้ |
+
+ถ้าลูกค้าถามหาสองตัวนี้ ให้แจ้งว่ายังไม่เปิดใช้ใน UI และติดต่อ iTopPlus ที่ LINE `@ITOPPLUS`

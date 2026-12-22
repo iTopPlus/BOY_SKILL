@@ -643,3 +643,89 @@ Content.bUseDisplayDate && Content.displayDate > 0
 ### Gotchas
 - Popup เปิดเฉพาะเมื่อติ๊ก zoom และมีรูปอย่างน้อย 1 รูป; รูปเรียงตาม `imageOrder`
 
+
+---
+
+# Batch 8 — ฟีเจอร์ที่ merge เข้า develop 22 ต.ค. – 17 ธ.ค. 2026
+
+## Feature: รูปตอนเอาเมาส์ชี้ (Hover Image) (`feature/contentmanager-cover-hover-image`, `feature/contentmanager-hover-image-all-templates`)
+
+**What it does:** บทความมีรูปปกที่ 2 ที่แสดงเมื่อผู้ชมเอาเมาส์ชี้การ์ดในหน้ารายการ — ใช้ได้กับทุก template (ทั้งแบบพื้นหลังและแบบ `<img>`)
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/Contentmanager/edit:contentId` → แผง Publish → ติ๊ก **เปิดใช้งานภาพตอนเอาเมาส์ชี้ (Enable hover image)** → ช่อง Hover จะแสดง
+
+### Fields
+| Field EN / TH | Type | Effect | Gotchas |
+|---|---|---|---|
+| Cover | image (Upload / เลือกจากคลังรูป) | รูปปกปกติ | |
+| Hover | image (Upload / เลือกจากคลังรูป) | รูปที่สลับมาตอนชี้ | ใช้ไม่ได้จนกว่าจะมีรูป Cover; Publish ไม่ได้ถ้ามีแค่รูป Hover |
+| Enable hover image — `bHoverImage` | checkbox | เปิด/ปิด effect ต่อบทความ | เอาติ๊กออก = รูปยังอยู่แต่ไม่สลับ; บทความเก่าที่มีรูป hover ถือว่าเปิด |
+
+### Gotchas
+- ต้อง deploy PoolNode (`bHoverImage`) ก่อน ไม่เช่นนั้นค่าหายตอน save
+- บนมือถือไม่มี hover — ผู้ชมจะเห็นแค่รูปปก
+
+---
+
+## Feature: ตัวเลือกวันที่ในรายการบทความ (`feature/contentmanager-date-display-option`)
+
+**What it does:** เลือกว่ารายการบทความแสดงวันที่สร้าง, วันที่แก้ไขล่าสุด หรือไม่แสดงวันที่ — ตั้งต่อ component
+
+### วิธีเข้าถึง
+- Layout Manager → Content Manager component → ⚙ ตั้งค่า → **การแสดงวันที่ (Date display)**
+
+### Fields
+| Field | Type | Values | Gotchas |
+|---|---|---|---|
+| `showDateType` | select | `create` (ค่าเริ่มต้น) / `update` / `none` | แสดงเฉพาะ template ที่มีวันที่: 4, 16, 42, 44, 53 |
+
+### Gotchas
+- แก้ bug template 4 ที่แสดงวันที่ของบทความแรกซ้ำในทุกการ์ด
+- ต้อง deploy PoolNode ก่อน
+
+---
+
+## Feature: แสดงวันที่สร้างในหลังบ้าน (`feature/contentmanager-show-create-date`)
+
+**What it does:** เดิมหลังบ้านแสดงแค่ "แก้ไขล่าสุด" (เปลี่ยนทุกครั้งที่ save) — ตอนนี้มีบรรทัด **วันที่สร้าง / Created** ที่ไม่เปลี่ยน
+
+### วิธีเข้าถึง
+- `https://demo110.itopplus.com/?manage=true#!/Contentmanager` → คอลัมน์วันที่ (ใต้ "แก้ไขล่าสุด")
+- หน้าแก้ไขบทความ → แผง Publish (ใต้ "Last Updated", รูปแบบ dd/MM/yyyy HH:mm)
+
+### Gotchas
+- บทความที่ไม่มี timeCreate จะไม่แสดงบรรทัดนี้
+
+---
+
+## Feature: Schema Markup (JSON-LD) ของบทความและหมวดหมู่ (`feature/content-schema-markup`)
+
+**What it does:** เพิ่ม structured data ให้บทความ/หมวดหมู่ — เลือกประเภท แล้วกรอกฟิลด์ (ระบบ / บังคับ / แนะนำ / กำหนดเอง) พร้อมตรวจความถูกต้องสด
+
+### วิธีเข้าถึง
+- หน้าแก้ไขบทความ → ส่วน **Schema Markup (JSON-LD)** (ต่อจาก SEO)
+- dialog หมวดหมู่ → **Schema Markup (ไม่บังคับ)**
+
+ดูประเภท, Custom JSON-LD และการแสดงผลใน `reference/seo.md` → "Schema Markup (JSON-LD)"
+
+### Gotchas
+- ค่าเริ่มต้นปิด; มี error จะ save ไม่ได้ (warning save ได้)
+
+---
+
+## Feature: หน้าชื่อเหมือนบทความ ไม่ถูกเปิดเป็นหน้าบทความ (`feature/page-name-vs-article-landing`)
+
+**What it does:** แก้ bug — โดเมนที่มีเมนูชื่อ "Article" (หรือคำที่ใช้กับบทความ) เปิด `/Article/{page id}` แล้วได้ layout หน้ารายละเอียดบทความที่ว่างเปล่า ตอนนี้แสดงเป็นหน้าปกติ ไม่มี admin toggle
+
+### Gotchas
+- ต้อง deploy PoolNode (`feature/page-name-vs-article-landing`) ด้วย ไม่เช่นนั้นทำงานเหมือนเดิม
+
+---
+
+## Feature: Template 56 (หมวดหมู่ + แท็ก) โหลดเร็วขึ้น (`feature/contentmanager-cattag-slim-payload`)
+
+**What it does:** template 56 กรองและแบ่งหน้าฝั่ง server แทนการโหลดบทความทั้งหมดมากรองในเบราว์เซอร์; ระหว่างโหลดทั้งบล็อกจะจางลงพร้อม spinner ไม่มี admin toggle
+
+### Gotchas
+- ต้อง deploy PoolNode (`getCategoryTagPage`) พร้อมกัน

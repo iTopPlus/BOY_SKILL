@@ -200,3 +200,20 @@ Ask the assistant: *"ใช้ itopplus แสดงบทความล่า�
 | Boy bridge (`/itopplus-open-api/*`, `/mcp`, admin actions) | `Controllers/Control/OpenApiController.cs`, routes in `App_Start/RouteConfig.cs` |
 | Admin pages | `Views/Management/OpenApiSettings.cshtml`, `OpenApiDocs.cshtml`; `ScriptRequire/System/OpenApi/*`; copy in `ScriptRequire/domains/language/menu-by-language/open-api.js`; styles `Content/design-system/_open-api.scss` |
 | PoolNode API + MCP | `LocalService/src/controllers/OpenApi/{index,mcp}.js`, `domains/openapi/{openapi.domain,openapi.document,openapi.mcp,openapi.mcp.names}.js`, `openapikey` collection in `connections/DB.js` |
+
+
+---
+
+# Batch 8 — ฟีเจอร์ที่ merge เข้า develop 22 ต.ค. – 17 ธ.ค. 2026
+
+## Feature: แบ่งหน้าตาราง API keys และ log (`feature/open-api-keys-pagination`)
+
+- ตาราง API keys แสดงทีละ 10 รายการ; key ใหม่จะพากลับไปหน้า 1
+- pager ของ API keys และ request log มีปุ่มเลขหน้า (หน้าแรก/สุดท้าย/รอบหน้าปัจจุบัน, `…` เมื่อข้าม)
+
+## Feature: Open API ใช้ HTTPS ได้บน production (`feature/open-api-https-behind-proxy`)
+
+แก้ bug ที่ทุก call ของ Open API และ MCP บน production ตอบ `403 https_required` แม้เรียกผ่าน HTTPS (รวมถึง `openapi.json` ที่หน้า `#!/api-docs` โหลด) — demo และ lab ไม่ได้รับผล
+
+### Gotchas
+- `servers[0].url` ในเอกสาร OpenAPI ไม่มีพอร์ตภายใน (`:8002`) แล้ว — ถ้าเคยตั้งค่า client ด้วย URL ที่มีพอร์ต ให้แก้เป็นโดเมนปกติ

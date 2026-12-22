@@ -160,3 +160,23 @@ The Layout Manager is a drag-and-drop canvas plus a 3-panel toolbar, not a form.
 - **ทิศทางแนวทแยง (top-left, top-right, bottom-left, bottom-right)** ไม่ใช้ ScrollReveal `origin`+`distance` แต่ใช้ CSS `transform: translate(±px, ±px)` ผ่าน `beforeReveal`/`afterReveal` hooks แทน ช่อง Distance จะ disabled อัตโนมัติ
 - **Mobile ถูก suppress:** ถ้า `window.innerWidth <= 768` ScrollReveal จะไม่ init เลย animation จะไม่แสดงบนมือถือ
 - **ค่าที่ backup ใน `customBackup` persist ลง MongoDB** — หากสลับ Shared Preset กลับไปกลับมาหลายครั้ง ค่าเดิมจะคืนได้ถูกต้องแม้ refresh หน้า
+
+
+---
+
+# Batch 8 — ฟีเจอร์ที่ merge เข้า develop 22 ต.ค. – 17 ธ.ค. 2026
+
+## Image Gallery — ซ่อนรูป, วิดีโอ MP4, ลิงก์สำหรับสมาชิก (feature/images-gallery-hide-and-video, feature/image-gallery-member-link)
+
+**What it does:**
+- แต่ละรูปใน Images component มีปุ่ม **Show / Hidden** — ซ่อนได้โดยไม่ต้องลบแล้วอัปโหลดใหม่
+- gallery แบบสไลด์ (imgType 1) อัปโหลดวิดีโอ MP4 ได้ (ไม่เกิน 50 MB) หรือเลือกวิดีโอเดิมจากคลัง (source Video)
+- ลิงก์แยกสำหรับสมาชิก: ปุ่มที่ 2 ใน toolbar ของรูป (ใช้ Link manager เดิม) — สมาชิกที่ login อยู่ไปลิงก์นี้, ผู้ชมทั่วไปไปลิงก์ปกติ
+
+### วิธีเข้าถึง
+- Layout Manager → Images component → ⚙ ตั้งค่า (Images config)
+
+### Gotchas
+- เปลี่ยน gallery ที่มีวิดีโอไปเป็นประเภทที่เล่นวิดีโอไม่ได้ ระบบจะถามก่อน — ยืนยันแล้ววิดีโอถูกซ่อน (ไม่ลบ); เปลี่ยนกลับต้องเปิดแสดงทีละรายการเอง
+- **สมาชิกที่ login อยู่ คลิกรูปที่ไม่มีลิงก์สมาชิกจะไม่ไปไหนเลย** (ไม่ fallback ไปลิงก์ปกติ — `fix/image-gallery-member-link-no-fallback`); ถ้าต้องการให้สมาชิกไปลิงก์เดียวกัน ให้ใส่ลิงก์สมาชิกซ้ำ
+- โหมด lightbox ไม่ใช้ลิงก์สมาชิก
